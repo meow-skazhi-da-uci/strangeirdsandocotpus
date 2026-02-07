@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NFT Roulette</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+body{margin:0;font-family:Inter,sans-serif;background:#0b1f8a;color:#fff;overflow:hidden}
+.app{height:100vh;display:flex;flex-direction:column}
+.header{display:flex;align-items:center;padding:12px;gap:10px}
+#avatar{width:40px;height:40px;border-radius:50%}
+.balance{margin-left:auto;font-weight:600}
+.roulette-wrapper{position:relative;height:260px;overflow:hidden}
+.roulette{display:flex;transition:transform 4s cubic-bezier(.1,.7,.1,1)}
+.video-card{width:180px;height:240px;margin:0 6px;border-radius:16px;overflow:hidden}
+.video-card video{width:100%;height:100%;object-fit:cover}
+.pointer{position:absolute;left:50%;transform:translateX(-50%) rotate(45deg);width:18px;height:18px;background:red;border-radius:4px;z-index:5}
+.pointer.top{top:6px}.pointer.bottom{bottom:6px}
+.controls{display:flex;justify-content:space-around;padding:10px}
+button{padding:12px 18px;border-radius:14px;border:none;font-size:15px}
+.blue{background:#1f6bff;color:white}
+.demo-on{background:green;color:white}
+.glass{background:rgba(255,255,255,.15);color:white;backdrop-filter:blur(10px)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <div class="header">
+    <img id="avatar">
+    <div id="username"></div>
+    <div class="balance">Stars: <span id="balance">0</span></div>
+  </div>
+
+  <div class="roulette-wrapper">
+    <div class="pointer top"></div>
+    <div class="roulette" id="roulette"></div>
+    <div class="pointer bottom"></div>
+  </div>
+
+  <div class="controls">
+    <button class="blue" id="spinBtn">Крутить</button>
+    <button id="demoBtn">DEMO</button>
+    <button class="glass" id="topupBtn">Пополнить Stars</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal">
+  <video id="modalVideo" autoplay loop muted></video>
+  <button class="blue" id="okBtn">OK</button>
+</div>
+
+<script>
+const tg = Telegram.WebApp; tg.expand();
+
+const nftList=['nft1.mp4','nft2.mp4','nft3.mp4','nft4.mp4','nft5.mp4','nft6.mp4'];
+let spinCount=0, demo=false, spinning=false;
+
+const roulette=document.getElementById('roulette');
+const balanceEl=document.getElementById('balance');
+
+tg.ready();
+
+if(tg.initDataUnsafe.user){
+  username.innerText=tg.initDataUnsafe.user.first_name;
+  avatar.src=tg.initDataUnsafe.user.photo_url;
+}
+
+function build(){
+  roulette.innerHTML='';
+  nftList.concat(nftList).forEach(n=>{
+    roulette.innerHTML+=`<div class="video-card"><video src="/nft/${n}" autoplay loop muted></video></div>`;
+  });
+}
+build();
+
+function forced(){
+  if(spinCount===1)return'nft6.mp4';
+  if(spinCount===2)return'nft4.mp4';
+  if(spinCount===3)return'nft3.mp4';
+  return nftList[Math.floor(Math.random()*6)];
+}
+
+spinBtn.onclick=async()=>{
+  if(spinning)return;
+  if(!demo){
+    const r=await fetch('/spin',{method:'POST'});
+    if(!r.ok)return;
+    const data=await r.json();
+    balanceEl.innerText=data.balance;
+  }
+  spinning=true;spinCount++;
+  const res=forced();
+  const i=nftList.indexOf(res);
+  roulette.style.transform=`translateX(${-(i+6)*192}px)`;
+  setTimeout(()=>{
+    modalVideo.src=`/nft/${res}`;
+    modal.classList.remove('hidden');
+    spinning=false;
+  },4200);
+};
+
+demoBtn.onclick=()=>demoBtn.classList.toggle('demo-on');
+okBtn.onclick=()=>modal.classList.add('hidden');
+</script>
+</body>
+</html>
